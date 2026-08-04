@@ -47,6 +47,14 @@ const AdminDashboard = () => {
         );
     }
 
+    if (!dashboard) {
+        return (
+            <div>
+                Failed to load dashboard.
+            </div>
+        );
+    }
+
     return (
 
         <div className="space-y-10">
@@ -58,7 +66,7 @@ const AdminDashboard = () => {
                 </h1>
 
                 <p className="text-gray-500 mt-2">
-                    Welcome back Admin 
+                    Welcome back Admin
                 </p>
 
             </div>

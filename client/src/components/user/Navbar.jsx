@@ -18,6 +18,7 @@ const Navbar = () => {
     try {
       const response = await api.post("/auth/logout");
       setUser(null);
+      navigate("/");
       toast.success(response.data.message);
       setIsOpen(false);
     } catch (err) {

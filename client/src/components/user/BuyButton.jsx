@@ -11,7 +11,8 @@ const BuyButton = ({ note, setIsPurchased, user }) => {
   const handlePurchase = async () => {
     if (!user) {
       navigate("/user/login");
-      toast.error("Login to buy notes")
+      toast.error("Login to buy notes");
+      return ;
     }
     setBuyStatus(true);
     try {

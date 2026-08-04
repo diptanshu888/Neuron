@@ -16,7 +16,7 @@ export const sendToken=(res,user)=>{
     return res.cookie("token", token, {
         httpOnly: true,
         secure: process.env.NODE_ENV==="production",      // true when using HTTPS in production
-        sameSite: "lax",    // good default for same-site frontend/backend
+        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",    // good default for same-site frontend/backend
         maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     })
     .status(201)

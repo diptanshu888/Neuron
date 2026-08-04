@@ -28,7 +28,7 @@ startRejectedNotesCleanup();
 //middlewares
 app.use(express.json());
 app.use(cors({
-    origin:"http://localhost:5173",
+    origin:process.env.CLIENT_URL,
     credentials:true
 }));
 
@@ -56,7 +56,7 @@ app.use("/review",reviewRoute);
 app.use(errorHandler);
 
 
-const port=process.env.PORT || 8000;
+const port=process.env.PORT;
 
 app.listen(port, ()=>{
 console.log(`Serve at http://localhost:${port}`);

@@ -1,0 +1,118 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User{
+  id String @id @default(uuid())
+  email String @unique
+  password String 
+  name String
+  about String @default("Hi I am a student")
+  role ROLE @default(STUDENT)
+  notes Note[] @relation("AuthorNotes")
+  purchases Purchase[]
+  bankdetails BankDetails?
+
+  reviews Review[]
+}
+enum ROLE{
+  ADMIN
+  STUDENT
+}
+
+model Note{
+  id String @id @default(uuid())
+  title String
+  description String
+  topics String[] @default([])
+  price Decimal @default(0.0)
+  thumbnailUrl String? @default("https://vectorportal.com/storage/notes-vector-image.jpg")
+  thumbnailId String
+  fileUrl String
+  authorId String
+  pageCount Int @default(0)
+  
+  
+  author User @relation("AuthorNotes",fields: [authorId],references: [id])
+  purchasedBy Purchase[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  status NoteStatus @default(PENDING)
+  reason String?
+
+  rejectedAt  DateTime?
+
+  reviews Review[]
+
+  averageRating Float @default(0)
+  totalRating Int @default(0) 
+}
+
+enum NoteStatus{
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Purchase{
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields: [userId] ,references: [id])
+  noteId String
+  note Note @relation(fields: [noteId], references: [id])
+  pricePaid Int
+  boughtAt DateTime @default(now())
+
+  paidToAuthor Boolean @default(false)
+  paidAt DateTime?
+
+  @@unique([userId,noteId])
+}
+
+model BankDetails{
+
+    id String @id @default(uuid())
+
+    userId String @unique
+    user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+
+    accountHolderName String
+    bankName String
+    accountNumber String
+    ifscCode String
+    upiId String?
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+}
+
+
+model Review {
+  id        String   @id @default(cuid())
+
+  rating    Int
+  comment   String
+
+  userId    String
+  noteId    String
+
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  note      Note @relation(fields: [noteId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, noteId])
+}

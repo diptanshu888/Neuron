@@ -1,25 +1,40 @@
 import { TError } from '../ErrorClass/TError.js';
 import { prisma } from '../lib/prisma.js';
 
+const updateNoteRatingStats = async (noteId) => {
+    const averageRating = await prisma.review.aggregate({
+        where: { noteId },
+        _avg: { rating: true },
+    });
+
+    const totalReviews = await prisma.review.count({
+        where: { noteId },
+    });
+
+    await prisma.note.update({
+        where: { id: noteId },
+        data: {
+            totalRating: totalReviews,
+            averageRating: averageRating._avg.rating || 0,
+        },
+    });
+};
+
 export const postReview = async (req, res) => {
     const userId = req.user.id;
-    const noteId = req.params.noteId;
+    const { noteId } = req.params;
 
-    const note = await prisma.note.findFirst({
+    const ownNote = await prisma.note.findFirst({
         where: {
             id: noteId,
             authorId: userId,
         }
-    })
+    });
 
-    if (note) throw new TError(403, "You cannot review your own notes");
-
+    if (ownNote) throw new TError(403, "You cannot review your own notes");
 
     const purchase = await prisma.purchase.findFirst({
-        where: {
-            userId,
-            noteId,
-        },
+        where: { userId, noteId },
     });
 
     if (!purchase) {
@@ -28,10 +43,7 @@ export const postReview = async (req, res) => {
 
     const existingReview = await prisma.review.findUnique({
         where: {
-            userId_noteId: {
-                userId,
-                noteId,
-            },
+            userId_noteId: { userId, noteId },
         },
     });
 
@@ -51,20 +63,13 @@ export const postReview = async (req, res) => {
     }
 
     const review = await prisma.review.create({
-        data: {
-            userId,
-            noteId,
-            rating,
-            comment,
-        },
+        data: { userId, noteId, rating, comment },
         include: {
-            user: {
-                select: {
-                    name: true,
-                },
-            },
+            user: { select: { name: true } },
         },
     });
+
+    await updateNoteRatingStats(noteId);
 
     res.status(201).json({
         success: true,
@@ -73,61 +78,37 @@ export const postReview = async (req, res) => {
 };
 
 export const getReviews = async (req, res) => {
-
-    const noteId = req.params.noteId;
+    const { noteId } = req.params;
     const userId = req.user?.id;
 
     const reviews = await prisma.review.findMany({
-        where: {
-            noteId,
-        },
+        where: { noteId },
         include: {
-            user: {
-                select: {
-                    name: true,
-                },
-            },
+            user: { select: { name: true } },
         },
-        orderBy: {
-            createdAt: "desc",
-        },
+        orderBy: { createdAt: "desc" },
     });
 
     const averageRating = await prisma.review.aggregate({
-        where: {
-            noteId,
-        },
-        _avg: {
-            rating: true,
-        },
+        where: { noteId },
+        _avg: { rating: true },
     });
 
     const totalReviews = await prisma.review.count({
-        where: {
-            noteId,
-        },
+        where: { noteId },
     });
 
     let userReview = null;
 
     if (userId) {
-
         userReview = await prisma.review.findUnique({
             where: {
-                userId_noteId: {
-                    userId,
-                    noteId,
-                },
+                userId_noteId: { userId, noteId },
             },
             include: {
-                user: {
-                    select: {
-                        name: true,
-                    },
-                },
+                user: { select: { name: true } },
             },
         });
-
     }
 
     res.status(200).json({
@@ -137,13 +118,11 @@ export const getReviews = async (req, res) => {
         totalReviews,
         userReview,
     });
-
 };
 
 export const editReview = async (req, res) => {
     const userId = req.user.id;
-    const reviewId = req.params.reviewId;
-
+    const { reviewId } = req.params;
     const { rating, comment } = req.body;
 
     if (!rating || rating < 1 || rating > 5) {
@@ -155,9 +134,7 @@ export const editReview = async (req, res) => {
     }
 
     const review = await prisma.review.findUnique({
-        where: {
-            id: reviewId,
-        },
+        where: { id: reviewId },
     });
 
     if (!review) {
@@ -169,14 +146,11 @@ export const editReview = async (req, res) => {
     }
 
     const updatedReview = await prisma.review.update({
-        where: {
-            id: reviewId,
-        },
-        data: {
-            rating,
-            comment,
-        },
+        where: { id: reviewId },
+        data: { rating, comment },
     });
+
+    await updateNoteRatingStats(review.noteId);
 
     res.status(200).json({
         success: true,
@@ -186,12 +160,10 @@ export const editReview = async (req, res) => {
 
 export const deleteReview = async (req, res) => {
     const userId = req.user.id;
-    const reviewId = req.params.reviewId;
+    const { reviewId } = req.params;
 
     const review = await prisma.review.findUnique({
-        where: {
-            id: reviewId,
-        },
+        where: { id: reviewId },
     });
 
     if (!review) {
@@ -203,10 +175,10 @@ export const deleteReview = async (req, res) => {
     }
 
     await prisma.review.delete({
-        where: {
-            id: reviewId,
-        },
+        where: { id: reviewId },
     });
+
+    await updateNoteRatingStats(review.noteId);
 
     res.status(200).json({
         success: true,

@@ -46,10 +46,12 @@ const NoteDetails = () => {
         else setIsAuthorized(true);
 
         //checking if the user has already purchased the note or not
-        const resp = await api.get(`/purchase/status/${id}`);
-        const purchase = resp.data.purchase;
-        if (purchase) setIsPurchased(true);
-        else setIsPurchased(false);
+        if (isAuthorized) {
+          const resp = await api.get(`/purchase/status/${id}`);
+          const purchase = resp.data.purchase;
+          if (purchase) setIsPurchased(true);
+          else setIsPurchased(false);
+        }
 
       } catch (err) {
         console.log(err);
@@ -235,32 +237,32 @@ const NoteDetails = () => {
 
                 <AdminButton note={noteData} />
 
-              ) 
-              
-              : isAuthorized ? (
-
-                <>
-                  <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">
-                    Analytics: {noteData._count?.purchasedBy || 0}{" "}
-                    {noteData._count?.purchasedBy === 1 ? "Buyer" : "Buyers"}
-                  </p>
-
-                  <AuthorButton note={noteData} />
-                </>
-
-              ) : isPurchased ? (
-
-                <PurchasedButton note={noteData} />
-
-              ) : (
-
-                <BuyButton
-                  user={user}
-                  setIsPurchased={setIsPurchased}
-                  note={noteData}
-                />
-
               )
+
+                : isAuthorized ? (
+
+                  <>
+                    <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">
+                      Analytics: {noteData._count?.purchasedBy || 0}{" "}
+                      {noteData._count?.purchasedBy === 1 ? "Buyer" : "Buyers"}
+                    </p>
+
+                    <AuthorButton note={noteData} />
+                  </>
+
+                ) : isPurchased ? (
+
+                  <PurchasedButton note={noteData} />
+
+                ) : (
+
+                  <BuyButton
+                    user={user}
+                    setIsPurchased={setIsPurchased}
+                    note={noteData}
+                  />
+
+                )
             }
 
           </div>
@@ -273,9 +275,9 @@ const NoteDetails = () => {
           )} */}
 
           <ReviewSection
-              noteId={noteData.id}
-              isPurchased={isPurchased}
-            />
+            noteId={noteData.id}
+            isPurchased={isPurchased}
+          />
 
 
         </div>

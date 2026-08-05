@@ -166,11 +166,11 @@ const Login = () => {
                         Login
                     </button>
 
-                    {/* Login Link */}
+                    {/* Signup Link */}
                     <p className="text-center text-sm text-gray-500 mt-6">
                         New to Neuron?{" "}
                         <NavLink
-                            to="/user/login"
+                            to="/user/signup"
                             className="font-semibold text-black hover:underline"
                         >
                             Create Account

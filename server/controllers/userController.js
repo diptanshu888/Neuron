@@ -86,7 +86,7 @@ export const userLogout = (req, res) => {
     return res.clearCookie("token", {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
-        sameSite: "lax"
+        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax"
     }).status(200).json({ message: "User logged out successfully" })
 }
 

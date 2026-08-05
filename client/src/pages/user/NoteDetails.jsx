@@ -42,15 +42,21 @@ const NoteDetails = () => {
         setNoteData(response.data.note);//this is asynchronous therefore using it to check note.authorId can give incorrect results because maybe it hasn't been set yet
 
         //checking if the user is the author of the note or not
-        if (!user || user.id !== note.authorId) setIsAuthorized(false);
-        else setIsAuthorized(true);
+        const author = user && user.id === note.authorId;
 
-        //checking if the user has already purchased the note or not
-        if (isAuthorized) {
-          const resp = await api.get(`/purchase/status/${id}`);
-          const purchase = resp.data.purchase;
-          if (purchase) setIsPurchased(true);
-          else setIsPurchased(false);
+        setIsAuthorized(author);
+        
+        //cheking if he has purchased the note or not
+        if (user && !author) {
+          try {
+            const resp = await api.get(`/purchase/status/${id}`);
+            setIsPurchased(!!resp.data.purchase);
+          } catch (err) {
+            if (err.response?.status !== 401) {
+              console.error(err);
+            }
+            setIsPurchased(false);
+          }
         }
 
       } catch (err) {

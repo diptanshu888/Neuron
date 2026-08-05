@@ -12,7 +12,7 @@ const Navbar = () => {
 
   const [isOpen, setIsOpen] = useState(false);
 
-  if (loading) return null;
+  if (loading) return <>Loading...</>;
 
   const handleLogout = async () => {
     try {

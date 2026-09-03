@@ -41,6 +41,22 @@ model Note{
   fileUrl String
   authorId String
   pageCount Int @default(0)
+
+  contentType ContentType
+
+  educationLevel EducationLevel?
+
+
+  university String?
+  degree String?
+  semester Int?
+
+  board String?
+  schoolClass Int?
+
+  creativeType CreativeType?
+
+  skill SKILL?
   
   
   author User @relation("AuthorNotes",fields: [authorId],references: [id])
@@ -63,6 +79,36 @@ enum NoteStatus{
   PENDING
   APPROVED
   REJECTED
+}
+
+enum ContentType{
+  ACADEMIC
+  CREATIVE
+  SKILL
+}
+
+enum EducationLevel{
+  UNIVERSITY
+  SCHOOL
+}
+
+enum CreativeType{
+  POEM
+  PROSE
+  EBOOK
+  OTHERS
+}
+
+enum SKILL{
+  PROGRAMMING
+  DESIGN 
+  BUSINESS
+  LIFE_SKILLS
+  LANGUAGE
+  PERSONALITY_DEVELOPMENT
+  MUSIC
+  PHOTOGRAPHY
+  OTHERS
 }
 
 model Purchase{

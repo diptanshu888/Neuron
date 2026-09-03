@@ -1,6 +1,6 @@
 import express from 'express';
 import { upload, uploadImage } from '../middlewares/multer.js';
-import {addNotes, deleteNote, getNotes, getSelectedNote, getAuthorNotes, updateNote, view, askAiAboutPage} from '../controllers/notesController.js';
+import {addNotes, deleteNote, getNotes, getSelectedNote, getAuthorNotes, updateNote, view, askAiAboutPage, gettopnotes} from '../controllers/notesController.js';
 import { asyncWrap } from '../middlewares/asyncWrap.js';
 import { authenticate } from '../middlewares/authenticate.js';
 import { validateAuthor } from '../middlewares/validateAuthor.js';
@@ -34,6 +34,9 @@ router.post("/", authenticate ,(req, res, next) => {
 
 //get all the notes
 router.get("/",asyncWrap(getNotes));
+
+//get top notes
+router.get("/top",asyncWrap(gettopnotes));
 
 //get the notes of current user
 router.get("/my",authenticate,asyncWrap(getAuthorNotes));

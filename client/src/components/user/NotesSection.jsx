@@ -13,7 +13,7 @@ const NotesSection = () => {
  useEffect(()=>{
   const fetchAllNotes=async ()=>{
     try{
-      const response=await api.get("/notes");
+      const response=await api.get("/notes/top");
       console.log(response.data);
       setAllNotes(response.data.notes);
     }
@@ -32,7 +32,7 @@ const NotesSection = () => {
       <h2 className='text-3xl font-medium text-gray-800'>Teach Yourself</h2>
       
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 my-10">
-        {allNotes.slice(0,4).map((note,index)=><NoteCard key={note.id} note={note}/>)}
+        {allNotes.map((note,index)=><NoteCard key={note.id} note={note}/>)}
       </div>
 
       <NavLink to={'/notes'} className='text-gray-500 border border-gray-500/30 px-10 py-3 rounded'>

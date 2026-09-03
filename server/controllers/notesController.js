@@ -82,8 +82,90 @@ export const addNotes = async (req, res) => {
     }
 
 
-    const { title, description, price } = req.body;
+    // const { title, description, price } = req.body;
+
+    const {
+        title,
+        description,
+        price,
+        contentType,
+        educationLevel,
+        university,
+        degree,
+        semester,
+        board,
+        schoolClass,
+        creativeType,
+        skill
+    } = req.body;
+
     const topics = JSON.parse(req.body.topics);
+
+    if (!contentType) {
+        throw new TError(400, "Content type is required");
+    }
+
+    if (contentType === "ACADEMIC") {
+
+        if (!educationLevel) {
+            throw new TError(400, "Education level is required");
+        }
+
+        if (educationLevel === "UNIVERSITY") {
+
+            const semesterNumber = Number(semester);
+
+            if (
+                !university ||
+                !degree ||
+                !semester ||
+                !Number.isInteger(semesterNumber) ||
+                semesterNumber < 1 ||
+                semesterNumber > 8
+            ) {
+                throw new TError(
+                    400,
+                    "Valid university, degree and semester are required"
+                );
+            }
+
+        } else if (educationLevel === "SCHOOL") {
+
+            const schoolClassNumber = Number(schoolClass);
+
+            if (
+                !board ||
+                !schoolClass ||
+                !Number.isInteger(schoolClassNumber) ||
+                schoolClassNumber < 1 ||
+                schoolClassNumber > 12
+            ) {
+                throw new TError(
+                    400,
+                    "Valid board and school class are required"
+                );
+            }
+
+        } else {
+            throw new TError(400, "Invalid education level");
+        }
+
+    } else if (contentType === "CREATIVE") {
+
+        if (!creativeType) {
+            throw new TError(400, "Creative type is required");
+        }
+
+    } else if (contentType === "SKILL") {
+
+        if (!skill) {
+            throw new TError(400, "Skill type is required");
+        }
+
+    } else {
+
+        throw new TError(400, "Invalid content type");
+    }
 
 
 
@@ -143,8 +225,58 @@ export const addNotes = async (req, res) => {
 
 
     // 3. Save note metadata in Prisma
-    const newNote = await prisma.note.create({
+    // const newNote = await prisma.note.create({
 
+    //     data: {
+    //         title,
+    //         description,
+    //         price,
+    //         pageCount,
+    //         topics,
+    //         authorId: req.user.id,
+    //         thumbnailUrl,
+    //         thumbnailId,
+    //         fileUrl: data.path
+    //     }
+
+    // });
+
+    let noteData = {
+        contentType,
+        educationLevel: null,
+        university: null,
+        degree: null,
+        semester: null,
+        board: null,
+        schoolClass: null,
+        creativeType: null,
+        skill: null
+    };
+
+    if (contentType === "ACADEMIC") {
+        noteData.educationLevel = educationLevel;
+
+        if (educationLevel === "UNIVERSITY") {
+            noteData.university = university;
+            noteData.degree = degree;
+            noteData.semester = Number(semester);
+        }
+
+        if (educationLevel === "SCHOOL") {
+            noteData.board = board;
+            noteData.schoolClass = Number(schoolClass);
+        }
+    }
+
+    if (contentType === "CREATIVE") {
+        noteData.creativeType = creativeType;
+    }
+
+    if (contentType === "SKILL") {
+        noteData.skill = skill;
+    }
+
+    const newNote = await prisma.note.create({
         data: {
             title,
             description,
@@ -152,13 +284,14 @@ export const addNotes = async (req, res) => {
             pageCount,
             topics,
             authorId: req.user.id,
+
             thumbnailUrl,
             thumbnailId,
-            fileUrl: data.path
+            fileUrl: data.path,
+
+            ...noteData
         }
-
     });
-
 
     // 4. Send response once
     res.status(201).json({ success: true, newNote });
@@ -286,8 +419,87 @@ export const updateNote = async (req, res) => {
         throw new TError(403, "Unauthorized action");
     }
 
-    const { title, description, price } = req.body;
+    const {
+        title,
+        description,
+        price,
+        contentType,
+        educationLevel,
+        university,
+        degree,
+        semester,
+        board,
+        schoolClass,
+        creativeType,
+        skill
+    } = req.body;
     const topics = JSON.parse(req.body.topics);
+
+    if (!contentType) {
+        throw new TError(400, "Content type is required");
+    }
+
+    if (contentType === "ACADEMIC") {
+
+        if (!educationLevel) {
+            throw new TError(400, "Education level is required");
+        }
+
+        if (educationLevel === "UNIVERSITY") {
+
+            const semesterNumber = Number(semester);
+
+            if (
+                !university ||
+                !degree ||
+                !semester ||
+                !Number.isInteger(semesterNumber) ||
+                semesterNumber < 1 ||
+                semesterNumber > 8
+            ) {
+                throw new TError(
+                    400,
+                    "Valid university, degree and semester are required"
+                );
+            }
+
+        } else if (educationLevel === "SCHOOL") {
+
+            const schoolClassNumber = Number(schoolClass);
+
+            if (
+                !board ||
+                !schoolClass ||
+                !Number.isInteger(schoolClassNumber) ||
+                schoolClassNumber < 1 ||
+                schoolClassNumber > 12
+            ) {
+                throw new TError(
+                    400,
+                    "Valid board and school class are required"
+                );
+            }
+
+        } else {
+            throw new TError(400, "Invalid education level");
+        }
+
+    } else if (contentType === "CREATIVE") {
+
+        if (!creativeType) {
+            throw new TError(400, "Creative type is required");
+        }
+
+    } else if (contentType === "SKILL") {
+
+        if (!skill) {
+            throw new TError(400, "Skill type is required");
+        }
+
+    } else {
+
+        throw new TError(400, "Invalid content type");
+    }
 
     // keep existing values
     let fileUrl = note.fileUrl;
@@ -352,6 +564,41 @@ export const updateNote = async (req, res) => {
     }
 
     // 4. Update Prisma record
+    let noteData = {
+        contentType,
+        educationLevel: null,
+        university: null,
+        degree: null,
+        semester: null,
+        board: null,
+        schoolClass: null,
+        creativeType: null,
+        skill: null
+    };
+
+    if (contentType === "ACADEMIC") {
+        noteData.educationLevel = educationLevel;
+
+        if (educationLevel === "UNIVERSITY") {
+            noteData.university = university;
+            noteData.degree = degree;
+            noteData.semester = Number(semester);
+        }
+
+        if (educationLevel === "SCHOOL") {
+            noteData.board = board;
+            noteData.schoolClass = Number(schoolClass);
+        }
+    }
+
+    if (contentType === "CREATIVE") {
+        noteData.creativeType = creativeType;
+    }
+
+    if (contentType === "SKILL") {
+        noteData.skill = skill;
+    }
+
     const updatedNote = await prisma.note.update({
         where: { id: noteId },
         data: {
@@ -366,6 +613,7 @@ export const updateNote = async (req, res) => {
             status: "PENDING",
             reason: null,
             rejectedAt: null,
+            ...noteData
         },
     });
 
@@ -422,67 +670,389 @@ export const deleteNote = async (req, res) => {
     return res.status(200).json({ message: "Deletion Successfull" });
 };
 
-//get the notes with search or sort
+//to get the top 4 rated notes
+export const gettopnotes=async (req,res)=>{
 
-export const getNotes = async (req, res) => {
-    const { search, maxPrice, sort } = req.query;
-    console.log(sort);
-    let where = {};
-    where.status = "APPROVED"
-    if (search) {
-        where.OR = [
+        const notes = await prisma.note.findMany({
+
+        where:{
+            status:"APPROVED",
+        },
+
+        orderBy:[
             {
-                title: {
-                    contains: search.trim(),
-                    mode: "insensitive",
-                }
+                averageRating:"desc"
             },
             {
-                description: {
-                    contains: search.trim(),
-                    mode: "insensitive",
+                totalRating:"desc"
+            },
+        ],
+
+        take: 4,
+
+        include: {
+            author: {
+                select: {
+                    id: true,
+                    name: true
                 }
             }
-        ]
+        }
+    });
+
+
+    // -----------------------------
+    // RESPONSE
+    // -----------------------------
+
+    res.status(200).json({
+        success: true,
+        notes,
+        
+    });
+};
+
+//get the notes with search or sort
+
+// export const getNotes = async (req, res) => {
+//     const { search, maxPrice, sort } = req.query;
+//     console.log(sort);
+//     let where = {};
+//     where.status = "APPROVED"
+//     if (search) {
+//         where.OR = [
+//             {
+//                 title: {
+//                     contains: search.trim(),
+//                     mode: "insensitive",
+//                 }
+//             },
+//             {
+//                 description: {
+//                     contains: search.trim(),
+//                     mode: "insensitive",
+//                 }
+//             }
+//         ]
+//     }
+
+//     if (maxPrice) {
+//         where.price = {
+//             lte: Number(maxPrice),
+//         }
+//     }
+
+//     let orderBy = {
+//         createdAt: "desc"
+//     };
+
+//     if (sort === 'priceLow') {
+//         orderBy = {
+//             price: 'asc'
+//         }
+//     }
+
+//     if (sort === 'priceHigh') {
+//         orderBy = {
+//             price: 'desc'
+//         }
+//     }
+
+
+//     const notes = await prisma.note.findMany({
+//         where,
+//         orderBy,
+//         include: {
+//             author: {
+//                 select: {
+//                     id: true,
+//                     name: true,
+//                 }
+//             }
+//         }
+//     })
+
+//     res.status(200).json({ success: true, notes });
+// };
+
+export const getNotes = async (req, res) => {
+
+    const {
+        search,
+        maxPrice,
+        sort,
+        contentType,
+        educationLevel,
+        university,
+        degree,
+        semester,
+        board,
+        schoolClass,
+        skill,
+        creativeType,
+        page = 1,
+        limit = 12
+    } = req.query;
+
+    //Validating page number
+
+    const pageNumber = Number(page);
+    const limitNumber = Number(limit);
+
+    if (!Number.isInteger(pageNumber) || pageNumber < 1 || !Number.isInteger(limitNumber)) {
+        throw new TError(400, "Invalid page number");
     }
 
-    if (maxPrice) {
-        where.price = {
-            lte: Number(maxPrice),
+
+    // -----------------------------
+    // BASE FILTER
+    // -----------------------------
+
+    let where = {
+        status: "APPROVED"
+    };
+
+
+    // -----------------------------
+    // SEARCH
+    // title
+    // description
+    // topics
+    // author name
+    // -----------------------------
+
+    if (search) {
+
+        const searchTerm = search.trim();
+
+        if (searchTerm) {
+            where.OR = [
+                {
+                    title: {
+                        contains: searchTerm,
+                        mode: "insensitive"
+                    }
+                },
+                {
+                    description: {
+                        contains: searchTerm,
+                        mode: "insensitive"
+                    }
+                },
+                {
+                    topics: {
+                        has: searchTerm
+                    }
+                },
+                {
+                    author: {
+                        name: {
+                            contains: searchTerm,
+                            mode: "insensitive"
+                        }
+                    }
+                }
+            ];
         }
     }
+
+
+    // -----------------------------
+    // CONTENT TYPE
+    // ACADEMIC / CREATIVE / SKILL
+    // -----------------------------
+
+    if (contentType) {
+        where.contentType = contentType;
+    }
+
+
+    // -----------------------------
+    // ACADEMIC FILTERS
+    // -----------------------------
+
+    if (contentType === "ACADEMIC") {
+
+        if (educationLevel) {
+            where.educationLevel = educationLevel;
+        }
+
+
+        // UNIVERSITY
+        if (educationLevel === "UNIVERSITY") {
+
+            if (university) {
+                where.university = {
+                    contains:university,
+                    mode:"insensitive",
+                };
+            }
+
+            if (degree) {
+                where.degree = {
+                    contains:degree,
+                    mode:"insensitive",
+                };
+            }
+
+            if (semester) {
+
+                const semesterNumber = Number(semester);
+
+                if (
+                    Number.isInteger(semesterNumber) &&
+                    semesterNumber >= 1 &&
+                    semesterNumber <= 8
+                ) {
+                    where.semester = semesterNumber;
+                }
+            }
+        }
+
+
+        // SCHOOL
+        if (educationLevel === "SCHOOL") {
+
+            if (board) {
+                where.board = {
+                    contains:board,
+                    mode:"insensitive",
+                };
+            }
+
+            if (schoolClass) {
+
+                const schoolClassNumber = Number(schoolClass);
+
+                if (
+                    Number.isInteger(schoolClassNumber) &&
+                    schoolClassNumber >= 1 &&
+                    schoolClassNumber <= 12
+                ) {
+                    where.schoolClass = schoolClassNumber;
+                }
+            }
+        }
+    }
+
+
+    // -----------------------------
+    // SKILL FILTER
+    // -----------------------------
+
+    if (contentType === "SKILL") {
+
+        if (skill) {
+            where.skill = skill;
+        }
+    }
+
+
+    // -----------------------------
+    // CREATIVE FILTER
+    // -----------------------------
+
+    if (contentType === "CREATIVE") {
+
+        if (creativeType) {
+            where.creativeType = creativeType;
+        }
+    }
+
+
+    // -----------------------------
+    // MAX PRICE
+    // -----------------------------
+
+    if (maxPrice) {
+
+        const maxPriceNumber = Number(maxPrice);
+
+        if (!Number.isNaN(maxPriceNumber)) {
+            where.price = {
+                lte: maxPriceNumber
+            };
+        }
+    }
+
+
+    //find the total number of pages based on the limit
+
+    let totalNotes = await prisma.note.count({
+        where
+    })
+
+    const totalPages = Math.ceil(totalNotes / limitNumber);
+
+    if (totalNotes > 0 && pageNumber > totalPages) {
+        throw new TError(400, "Page number exceeds available pages");
+    }
+
+
+    // -----------------------------
+    // SORT
+    // -----------------------------
 
     let orderBy = {
         createdAt: "desc"
     };
 
-    if (sort === 'priceLow') {
+    if (sort === "priceLow") {
+
         orderBy = {
-            price: 'asc'
-        }
+            price: "asc"
+        };
+
+    } else if (sort === "priceHigh") {
+
+        orderBy = {
+            price: "desc"
+        };
     }
 
-    if (sort === 'priceHigh') {
-        orderBy = {
-            price: 'desc'
-        }
-    }
 
+    const skip = (pageNumber - 1) * limitNumber;
+
+    // -----------------------------
+    // DATABASE QUERY
+    // -----------------------------
 
     const notes = await prisma.note.findMany({
+
         where,
+
         orderBy,
+
+        skip,
+        take: limitNumber,
+
         include: {
             author: {
                 select: {
                     id: true,
-                    name: true,
+                    name: true
                 }
             }
         }
-    })
+    });
 
-    res.status(200).json({ success: true, notes });
+
+    // -----------------------------
+    // RESPONSE
+    // -----------------------------
+
+    res.status(200).json({
+        success: true,
+        notes,
+        pagination: {
+            currentPage: pageNumber,
+            totalPages,
+            totalNotes,
+            limit: limitNumber,
+            hasNextPage: pageNumber < totalPages,
+            hasPreviousPage: pageNumber > 1
+        }
+    });
 };
 
 //to get the signed url

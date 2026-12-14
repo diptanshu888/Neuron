@@ -14,6 +14,9 @@ import { cloudinary } from "../config/cloudinary.js";
 import { GoogleGenAI } from "@google/genai";
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
+import { pdfQueue } from "../queues/pdfQueue.js";
+
+
 //API for adding notes
 // export const addNotes=async (req,res)=>{
 //       console.log("Controller reached");
@@ -62,27 +65,275 @@ const uploadThumbnail = async (buffer) => {
 
 
 
+////////////////////////////////////////////
+
+// export const addNotes = async (req, res) => {
+
+//     const userId = req.user.id;
+//     const bankDetails = await prisma.bankDetails.findUnique({
+//         where: {
+//             userId,
+//         }
+//     });
+
+//     if (!bankDetails) throw new TError(400, "Please complete bank details before selling notes");
+
+//     console.log("Controller reached");
+
+//     if (!req.file) {
+//         throw new TError(400, "File not found");
+//     }
+
+
+//     // const { title, description, price } = req.body;
+
+//     const {
+//         title,
+//         description,
+//         price,
+//         contentType,
+//         educationLevel,
+//         university,
+//         degree,
+//         semester,
+//         board,
+//         schoolClass,
+//         creativeType,
+//         skill
+//     } = req.body;
+
+//     const topics = JSON.parse(req.body.topics);
+
+//     if (!contentType) {
+//         throw new TError(400, "Content type is required");
+//     }
+
+//     if (contentType === "ACADEMIC") {
+
+//         if (!educationLevel) {
+//             throw new TError(400, "Education level is required");
+//         }
+
+//         if (educationLevel === "UNIVERSITY") {
+
+//             const semesterNumber = Number(semester);
+
+//             if (
+//                 !university ||
+//                 !degree ||
+//                 !semester ||
+//                 !Number.isInteger(semesterNumber) ||
+//                 semesterNumber < 1 ||
+//                 semesterNumber > 8
+//             ) {
+//                 throw new TError(
+//                     400,
+//                     "Valid university, degree and semester are required"
+//                 );
+//             }
+
+//         } else if (educationLevel === "SCHOOL") {
+
+//             const schoolClassNumber = Number(schoolClass);
+
+//             if (
+//                 !board ||
+//                 !schoolClass ||
+//                 !Number.isInteger(schoolClassNumber) ||
+//                 schoolClassNumber < 1 ||
+//                 schoolClassNumber > 12
+//             ) {
+//                 throw new TError(
+//                     400,
+//                     "Valid board and school class are required"
+//                 );
+//             }
+
+//         } else {
+//             throw new TError(400, "Invalid education level");
+//         }
+
+//     } else if (contentType === "CREATIVE") {
+
+//         if (!creativeType) {
+//             throw new TError(400, "Creative type is required");
+//         }
+
+//     } else if (contentType === "SKILL") {
+
+//         if (!skill) {
+//             throw new TError(400, "Skill type is required");
+//         }
+
+//     } else {
+
+//         throw new TError(400, "Invalid content type");
+//     }
+
+
+
+//     const fileName = `${Date.now()}-${req.file.originalname}`;//for geenrating a unique file name
+
+//     const parser = new PDFParse({
+//         data: req.file.buffer,
+//     });
+
+//     const info = await parser.getInfo({ parsePageInfo: true });
+//     // const result=await parser.getText();
+
+//     const screenshot = await parser.getScreenshot({//the image is stored in Node.js Buffer (a raw sequence of binary data)
+//         //This buffer is located at result.pages[0].data
+//         first: 1,
+//         desiredWidth: 400,
+//     });
+
+//     await parser.destroy();
+
+//     const thumbnailBuffer = Buffer.from(screenshot.pages[0].data);
+
+//     console.log("BUFFER SIZE:", thumbnailBuffer.length);
+//     console.log("FIRST BYTES:", thumbnailBuffer.slice(0, 10));
+
+//     const thumbnailUpload = await uploadThumbnail(thumbnailBuffer);
+//     const thumbnailUrl = thumbnailUpload.secure_url;//stores the url
+//     const thumbnailId = thumbnailUpload.public_id;
+
+//     // const text=result.text;
+//     const pageCount = info.total;
+
+
+
+
+
+
+//     const { data, error } = await supabase.storage //uploading the file to supabase
+//         .from("notes")
+//         .upload(
+//             fileName,
+//             req.file.buffer,
+//             {
+//                 contentType: req.file.mimetype
+//             }
+//         );
+
+
+//     if (error) {
+//         console.log(error);
+
+//         throw new TError(501, "Supabase upload failed");
+//     }
+
+
+//     console.log(data);
+
+
+//     // 3. Save note metadata in Prisma
+//     // const newNote = await prisma.note.create({
+
+//     //     data: {
+//     //         title,
+//     //         description,
+//     //         price,
+//     //         pageCount,
+//     //         topics,
+//     //         authorId: req.user.id,
+//     //         thumbnailUrl,
+//     //         thumbnailId,
+//     //         fileUrl: data.path
+//     //     }
+
+//     // });
+
+//     let noteData = {
+//         contentType,
+//         educationLevel: null,
+//         university: null,
+//         degree: null,
+//         semester: null,
+//         board: null,
+//         schoolClass: null,
+//         creativeType: null,
+//         skill: null
+//     };
+
+//     if (contentType === "ACADEMIC") {
+//         noteData.educationLevel = educationLevel;
+
+//         if (educationLevel === "UNIVERSITY") {
+//             noteData.university = university;
+//             noteData.degree = degree;
+//             noteData.semester = Number(semester);
+//         }
+
+//         if (educationLevel === "SCHOOL") {
+//             noteData.board = board;
+//             noteData.schoolClass = Number(schoolClass);
+//         }
+//     }
+
+//     if (contentType === "CREATIVE") {
+//         noteData.creativeType = creativeType;
+//     }
+
+//     if (contentType === "SKILL") {
+//         noteData.skill = skill;
+//     }
+
+//     const newNote = await prisma.note.create({
+//         data: {
+//             title,
+//             description,
+//             price,
+//             pageCount,
+//             topics,
+//             authorId: req.user.id,
+
+//             thumbnailUrl,
+//             thumbnailId,
+//             fileUrl: data.path,
+
+//             ...noteData
+//         }
+//     });
+
+//     // 4. Send response once
+//     res.status(201).json({ success: true, newNote });
+
+
+// };
+
+
+//get all the notes
+
+// export const getNotes=async (req,res)=>{
+//     const notes=await prisma.note.findMany();
+//     res.status(200).json(notes);
+// }
+
+
+/////////////////////////////////////////////////
+
+
+
+
+//upload notes 
 
 
 export const addNotes = async (req, res) => {
 
     const userId = req.user.id;
+
     const bankDetails = await prisma.bankDetails.findUnique({
-        where: {
-            userId,
-        }
+        where: { userId }
     });
 
-    if (!bankDetails) throw new TError(400, "Please complete bank details before selling notes");
-
-    console.log("Controller reached");
+    if (!bankDetails) {
+        throw new TError(400, "Please complete bank details before selling notes");
+    }
 
     if (!req.file) {
         throw new TError(400, "File not found");
     }
-
-
-    // const { title, description, price } = req.body;
 
     const {
         title,
@@ -100,6 +351,8 @@ export const addNotes = async (req, res) => {
     } = req.body;
 
     const topics = JSON.parse(req.body.topics);
+
+    // 1. Validate metadata
 
     if (!contentType) {
         throw new TError(400, "Content type is required");
@@ -123,10 +376,7 @@ export const addNotes = async (req, res) => {
                 semesterNumber < 1 ||
                 semesterNumber > 8
             ) {
-                throw new TError(
-                    400,
-                    "Valid university, degree and semester are required"
-                );
+                throw new TError(400, "Valid university, degree and semester are required");
             }
 
         } else if (educationLevel === "SCHOOL") {
@@ -140,10 +390,7 @@ export const addNotes = async (req, res) => {
                 schoolClassNumber < 1 ||
                 schoolClassNumber > 12
             ) {
-                throw new TError(
-                    400,
-                    "Valid board and school class are required"
-                );
+                throw new TError(400, "Valid board and school class are required");
             }
 
         } else {
@@ -163,85 +410,12 @@ export const addNotes = async (req, res) => {
         }
 
     } else {
-
         throw new TError(400, "Invalid content type");
     }
 
+    // 2. Prepare conditional metadata
 
-
-    const fileName = `${Date.now()}-${req.file.originalname}`;//for geenrating a unique file name
-
-    const parser = new PDFParse({
-        data: req.file.buffer,
-    });
-
-    const info = await parser.getInfo({ parsePageInfo: true });
-    // const result=await parser.getText();
-
-    const screenshot = await parser.getScreenshot({//the image is stored in Node.js Buffer (a raw sequence of binary data)
-        //This buffer is located at result.pages[0].data
-        first: 1,
-        desiredWidth: 400,
-    });
-
-    await parser.destroy();
-
-    const thumbnailBuffer = Buffer.from(screenshot.pages[0].data);
-
-    console.log("BUFFER SIZE:", thumbnailBuffer.length);
-    console.log("FIRST BYTES:", thumbnailBuffer.slice(0, 10));
-
-    const thumbnailUpload = await uploadThumbnail(thumbnailBuffer);
-    const thumbnailUrl = thumbnailUpload.secure_url;//stores the url
-    const thumbnailId = thumbnailUpload.public_id;
-
-    // const text=result.text;
-    const pageCount = info.total;
-
-
-
-
-
-
-    const { data, error } = await supabase.storage //uploading the file to supabase
-        .from("notes")
-        .upload(
-            fileName,
-            req.file.buffer,
-            {
-                contentType: req.file.mimetype
-            }
-        );
-
-
-    if (error) {
-        console.log(error);
-
-        throw new TError(501, "Supabase upload failed");
-    }
-
-
-    console.log(data);
-
-
-    // 3. Save note metadata in Prisma
-    // const newNote = await prisma.note.create({
-
-    //     data: {
-    //         title,
-    //         description,
-    //         price,
-    //         pageCount,
-    //         topics,
-    //         authorId: req.user.id,
-    //         thumbnailUrl,
-    //         thumbnailId,
-    //         fileUrl: data.path
-    //     }
-
-    // });
-
-    let noteData = {
+    const noteData = {
         contentType,
         educationLevel: null,
         university: null,
@@ -254,6 +428,7 @@ export const addNotes = async (req, res) => {
     };
 
     if (contentType === "ACADEMIC") {
+
         noteData.educationLevel = educationLevel;
 
         if (educationLevel === "UNIVERSITY") {
@@ -276,36 +451,83 @@ export const addNotes = async (req, res) => {
         noteData.skill = skill;
     }
 
-    const newNote = await prisma.note.create({
-        data: {
-            title,
-            description,
-            price,
-            pageCount,
-            topics,
-            authorId: req.user.id,
+    // 3. Upload PDF to Supabase
 
-            thumbnailUrl,
-            thumbnailId,
-            fileUrl: data.path,
+    const fileName = `${Date.now()}-${req.file.originalname}`;
 
-            ...noteData
+    const { data, error } = await supabase.storage
+        .from("notes")
+        .upload(fileName, req.file.buffer, {
+            contentType: req.file.mimetype
+        });
+
+    if (error) {
+        console.log(error);
+        throw new TError(501, "Supabase upload failed");
+    }
+
+    // 4. Create Note in PostgreSQL
+
+    let newNote;
+
+    try {
+
+        newNote = await prisma.note.create({
+            data: {
+                title,
+                description,
+                price,
+                topics,
+                authorId: userId,
+                fileUrl: data.path,
+                ...noteData
+            }
+        });
+
+        // 5. Add PDF processing job to BullMQ
+
+        await pdfQueue.add("process-pdf", {
+            noteId: newNote.id
+        }, {
+            jobId: `pdf-${newNote.id}`
+        });
+
+    } catch (err) {
+
+        // Compensate if database creation or queue insertion fails
+
+        if (newNote) {
+            await prisma.note.delete({
+                where: { id: newNote.id }
+            });
         }
+
+        const { error: deleteError } = await supabase.storage
+            .from("notes")
+            .remove([data.path]);
+
+        if (deleteError) {
+            console.error("Supabase cleanup failed:", deleteError);
+        }
+
+        throw err;
+    }
+
+    // 6. Respond to client
+
+    res.status(201).json({
+        success: true,
+        newNote
     });
-
-    // 4. Send response once
-    res.status(201).json({ success: true, newNote });
-
 
 };
 
 
-//get all the notes
 
-// export const getNotes=async (req,res)=>{
-//     const notes=await prisma.note.findMany();
-//     res.status(200).json(notes);
-// }
+
+
+
+
 
 //get current users notes
 
@@ -503,12 +725,14 @@ export const updateNote = async (req, res) => {
 
     // keep existing values
     let fileUrl = note.fileUrl;
-    let pageCount = note.pageCount;
-    let text = note.text;
-    let thumbnailUrl = note.thumbnailUrl;
-    let thumbnailId = note.thumbnailId;
+    // let pageCount = note.pageCount;
+    // // let text = note.text;
+    // let thumbnailUrl = note.thumbnailUrl;
+    // let thumbnailId = note.thumbnailId;
 
     let oldFilePath = note.fileUrl;
+    let newFilePath = null;
+    let isNewPdfUploaded = Boolean(req.file);
 
     // 3. If new PDF uploaded
     if (req.file) {
@@ -526,41 +750,42 @@ export const updateNote = async (req, res) => {
         }
 
         fileUrl = data.path;
+        newFilePath = data.path;
 
         // parse PDF
-        const parser = new PDFParse({
-            data: req.file.buffer,
-        });
+        // const parser = new PDFParse({
+        //     data: req.file.buffer,
+        // });
 
-        const info = await parser.getInfo({ parsePageInfo: true });
+        // const info = await parser.getInfo({ parsePageInfo: true });
 
-        pageCount = info.total;
+        // pageCount = info.total;
 
-        const screenshot = await parser.getScreenshot({
-            first: 1,
-            desiredWidth: 400,
-        });
+        // const screenshot = await parser.getScreenshot({
+        //     first: 1,
+        //     desiredWidth: 400,
+        // });
 
-        await parser.destroy();
+        // await parser.destroy();
 
-        // thumbnail buffer
-        const thumbnailBuffer = Buffer.from(screenshot.pages[0].data);
+        // // thumbnail buffer
+        // const thumbnailBuffer = Buffer.from(screenshot.pages[0].data);
 
-        // upload new thumbnail
-        const thumbnailUpload = await uploadThumbnail(thumbnailBuffer);
+        // // upload new thumbnail
+        // const thumbnailUpload = await uploadThumbnail(thumbnailBuffer);
 
-        // DELETE OLD THUMBNAIL (IMPORTANT)
-        if (note.thumbnailId) {
-            await cloudinary.uploader.destroy(note.thumbnailId);
-        }
+        // // DELETE OLD THUMBNAIL (IMPORTANT)
+        // if (note.thumbnailId) {
+        //     await cloudinary.uploader.destroy(note.thumbnailId);
+        // }
 
-        thumbnailUrl = thumbnailUpload.secure_url;
-        thumbnailId = thumbnailUpload.public_id;
+        // thumbnailUrl = thumbnailUpload.secure_url;
+        // thumbnailId = thumbnailUpload.public_id;
 
         // delete old PDF from Supabase
-        await supabase.storage
-            .from("notes")
-            .remove([oldFilePath]);
+        // await supabase.storage
+        //     .from("notes")
+        //     .remove([oldFilePath]);
     }
 
     // 4. Update Prisma record
@@ -575,6 +800,13 @@ export const updateNote = async (req, res) => {
         creativeType: null,
         skill: null
     };
+
+    if (isNewPdfUploaded) {
+        noteData.pageCount = 0;
+        noteData.thumbnailUrl = "https://vectorportal.com/storage/notes-vector-image.jpg";
+        noteData.thumbnailId = null;
+        noteData.processingStatus = "PENDING";
+    }
 
     if (contentType === "ACADEMIC") {
         noteData.educationLevel = educationLevel;
@@ -599,23 +831,116 @@ export const updateNote = async (req, res) => {
         noteData.skill = skill;
     }
 
-    const updatedNote = await prisma.note.update({
-        where: { id: noteId },
-        data: {
-            title,
-            description,
-            price,
-            topics,
-            fileUrl,
-            pageCount,
-            thumbnailUrl,
-            thumbnailId,
-            status: "PENDING",
-            reason: null,
-            rejectedAt: null,
-            ...noteData
-        },
-    });
+    // const updatedNote = await prisma.note.update({
+    //     where: { id: noteId },
+    //     data: {
+    //         title,
+    //         description,
+    //         price,
+    //         topics,
+    //         fileUrl,
+    //         pageCount,
+    //         thumbnailUrl,
+    //         thumbnailId,
+    //         status: "PENDING",
+    //         reason: null,
+    //         rejectedAt: null,
+    //         ...noteData
+    //     },
+    // });
+
+    let updatedNote;
+
+    try {
+        updatedNote = await prisma.note.update({
+            where: { id: noteId },
+            data: {
+                title,
+                description,
+                price,
+                topics,
+                fileUrl,
+                // pageCount,
+                // thumbnailUrl,
+                // thumbnailId,
+                status: "PENDING",
+                reason: null,
+                rejectedAt: null,
+                ...noteData
+            },
+        });
+
+        if (isNewPdfUploaded) {
+            await pdfQueue.add(
+                "process-pdf",
+                { noteId },
+                { jobId: `pdf-${noteId}-${Date.now()}` }
+            );
+
+
+        }
+
+    } catch (err) {
+
+        // Roll back database if it was updated
+        if (updatedNote) {
+            try {
+                await prisma.note.update({
+                    where: { id: noteId },
+                    data: {
+                        title: note.title,
+                        description: note.description,
+                        price: note.price,
+                        topics: note.topics,
+                        fileUrl: note.fileUrl,
+                        status: note.status,
+                        reason: note.reason,
+                        rejectedAt: note.rejectedAt,
+                        pageCount: note.pageCount,
+                        thumbnailUrl: note.thumbnailUrl,
+                        thumbnailId: note.thumbnailId,
+                        processingStatus: note.processingStatus,
+                        contentType: note.contentType,
+                        educationLevel: note.educationLevel,
+                        university: note.university,
+                        degree: note.degree,
+                        semester: note.semester,
+                        board: note.board,
+                        schoolClass: note.schoolClass,
+                        creativeType: note.creativeType,
+                        skill: note.skill
+                    },
+                });
+            } catch (rollbackError) {
+                console.error("Note rollback failed:", rollbackError);
+            }
+        }
+
+
+        // Delete newly uploaded PDF
+        if (newFilePath) {
+            try {
+                await supabase.storage
+                    .from("notes")
+                    .remove([newFilePath]);
+            } catch (cleanupError) {
+                console.error("New PDF cleanup failed:", cleanupError);
+            }
+        }
+
+        throw err;
+    }
+
+    // Delete old PDF only after successful enqueue
+    if (isNewPdfUploaded) {
+        const { error } = await supabase.storage
+            .from("notes")
+            .remove([oldFilePath]);
+
+        if (error) {
+            console.error("Old PDF cleanup failed:", error);
+        }
+    }
 
     // 5. response
     return res.status(200).json({ success: true, updatedNote });
@@ -671,20 +996,20 @@ export const deleteNote = async (req, res) => {
 };
 
 //to get the top 4 rated notes
-export const gettopnotes=async (req,res)=>{
+export const gettopnotes = async (req, res) => {
 
-        const notes = await prisma.note.findMany({
+    const notes = await prisma.note.findMany({
 
-        where:{
-            status:"APPROVED",
+        where: {
+            status: "APPROVED",
         },
 
-        orderBy:[
+        orderBy: [
             {
-                averageRating:"desc"
+                averageRating: "desc"
             },
             {
-                totalRating:"desc"
+                totalRating: "desc"
             },
         ],
 
@@ -708,7 +1033,7 @@ export const gettopnotes=async (req,res)=>{
     res.status(200).json({
         success: true,
         notes,
-        
+
     });
 };
 
@@ -883,15 +1208,15 @@ export const getNotes = async (req, res) => {
 
             if (university) {
                 where.university = {
-                    contains:university,
-                    mode:"insensitive",
+                    contains: university,
+                    mode: "insensitive",
                 };
             }
 
             if (degree) {
                 where.degree = {
-                    contains:degree,
-                    mode:"insensitive",
+                    contains: degree,
+                    mode: "insensitive",
                 };
             }
 
@@ -915,8 +1240,8 @@ export const getNotes = async (req, res) => {
 
             if (board) {
                 where.board = {
-                    contains:board,
-                    mode:"insensitive",
+                    contains: board,
+                    mode: "insensitive",
                 };
             }
 

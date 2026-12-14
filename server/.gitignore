@@ -11,3 +11,7 @@ node_modules
 # Logs
 logs
 *.log
+
+# Temporary test files
+zTestRedis.js
+zTestWorkerPdf.js

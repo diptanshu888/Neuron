@@ -37,7 +37,8 @@ model Note{
   topics String[] @default([])
   price Decimal @default(0.0)
   thumbnailUrl String? @default("https://vectorportal.com/storage/notes-vector-image.jpg")
-  thumbnailId String
+  thumbnailId String?
+  processingStatus ProcessingStatus @default(PENDING)
   fileUrl String
   authorId String
   pageCount Int @default(0)
@@ -73,6 +74,13 @@ model Note{
 
   averageRating Float @default(0)
   totalRating Int @default(0) 
+}
+
+enum ProcessingStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
 }
 
 enum NoteStatus{

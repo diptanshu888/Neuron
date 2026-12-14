@@ -20,10 +20,10 @@ import { errorHandler } from './middlewares/errorHandler.js';
 import { startRejectedNotesCleanup } from "./cron/deleteRejectedNotes.js";
 
 const app=express();
-connectDB();
+await connectDB();
 connectCloudinary();
 
-startRejectedNotesCleanup();
+export const cleanupTask=startRejectedNotesCleanup();
 
 //middlewares
 app.use(express.json());
@@ -58,7 +58,7 @@ app.use(errorHandler);
 
 const port=process.env.PORT;
 
-app.listen(port, ()=>{
+export const server=app.listen(port, ()=>{
 console.log(`Serve at http://localhost:${port}`);
 })
 

@@ -8,7 +8,7 @@ export const startRejectedNotesCleanup = () => {
 
     console.log("Rejected Notes Cleanup Cron Started");
 
-    cron.schedule(
+    const task=cron.schedule(
         "0 0 * * *",
         async () => {
 
@@ -92,5 +92,7 @@ export const startRejectedNotesCleanup = () => {
             timezone: "Asia/Kolkata",
         }
     );
+
+    return task;
 
 };

@@ -29,7 +29,7 @@ const uploadThumbnail = async (buffer,noteId) => {
     });
 };
 
-const pdfWorker = new Worker(
+export const pdfWorker = new Worker(
     "pdf-processing",
     async (job) => {
         const { noteId } = job.data;
@@ -156,25 +156,25 @@ pdfWorker.on("failed", async (job, err) => {
 });
 pdfWorker.on("error", (error) => console.error("Worker error:", error));
 
-const shutdown = async (signal) => {
-    console.log(`${signal} received. Shutting down PDF worker...`);
+// const shutdown = async (signal) => {
+//     console.log(`${signal} received. Shutting down PDF worker...`);
 
-    try {
-        await pdfWorker.close();
-        console.log("BullMQ worker closed");
+//     try {
+//         await pdfWorker.close();
+//         console.log("BullMQ worker closed");
 
-        await redis.quit();
-        console.log("Redis connection closed");
+//         await redis.quit();
+//         console.log("Redis connection closed");
 
-        await prisma.$disconnect();
-        console.log("Prisma disconnected");
+//         await prisma.$disconnect();
+//         console.log("Prisma disconnected");
 
-        process.exit(0);
-    } catch (error) {
-        console.error("Error during shutdown:", error);
-        process.exit(1);
-    }
-};
+//         process.exit(0);
+//     } catch (error) {
+//         console.error("Error during shutdown:", error);
+//         process.exit(1);
+//     }
+// };
 
-process.on("SIGINT", () => shutdown("SIGINT"));
-process.on("SIGTERM", () => shutdown("SIGTERM"));
+// process.on("SIGINT", () => shutdown("SIGINT"));
+// process.on("SIGTERM", () => shutdown("SIGTERM"));

@@ -151,7 +151,7 @@ const CreateNote = () => {
     if (description.trim().length < 10) {
       newError.description = "Description must be atleast 10 characters";
     }
-    if (description.trim().length > 100) {
+    if (description.trim().length > 500) {
       newError.description = "Description too long";
     }
 

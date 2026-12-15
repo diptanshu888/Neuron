@@ -25,10 +25,24 @@ const NoteDetails = () => {
     REJECTED: "bg-red-500 text-red-400",
   };
 
+  const processingColor = {
+    PENDING: "bg-yellow-400 text-yellow-300",
+    PROCESSING: "bg-blue-400 text-green-300",
+    COMPLETED: "bg-green-500 text-green-400",
+    FAILED: "bg-red-500 text-red-400",
+  }
+
   const status = {
     PENDING: "Pending for review",
     APPROVED: "Approved by the admin",
     REJECTED: "Rejected by the admin"
+  }
+
+  const processingStatusText = {
+    PENDING: "Getting ready to process",
+    PROCESSING: "PROCESSING",
+    COMPLETED: "Processing completed successfully",
+    FAILED: "Failed to process",
   }
 
   useEffect(() => {
@@ -45,7 +59,7 @@ const NoteDetails = () => {
         const author = user && user.id === note.authorId;
 
         setIsAuthorized(author);
-        
+
         //cheking if he has purchased the note or not
         if (user && !author) {
           try {
@@ -127,6 +141,18 @@ const NoteDetails = () => {
 
           {isAuthorized && (
             <>
+              
+              <div
+                className={`mt-3 flex items-center gap-2 font-semibold ${processingColor[noteData.processingStatus].split(" ")[1]}`}
+              >
+                <div
+                  className={`w-2.5 h-2.5 rounded-full ${processingColor[noteData.processingStatus].split(" ")[0]}`}
+                ></div>
+                <span>{processingStatusText[noteData.processingStatus]}</span>
+              </div>
+
+
+              
               <div
                 className={`mt-3 flex items-center gap-2 font-semibold ${statusColor[noteData.status].split(" ")[1]}`}
               >
@@ -135,6 +161,7 @@ const NoteDetails = () => {
                 ></div>
                 <span>{status[noteData.status]}</span>
               </div>
+
 
               {noteData.status === "REJECTED" && (
                 <div className="mt-4 rounded-lg border border-red-300 bg-red-50 p-4">

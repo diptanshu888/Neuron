@@ -6,14 +6,16 @@ import { prisma } from "../lib/prisma.js";
 import { supabase } from "../config/supabase.js";
 import { cloudinary } from "../config/cloudinary.js";
 import connectCloudinary from '../config/cloudinary.js';
+import { sendEmail } from "../utils/sendEmail.js";
+import { pdfSuccessEmail, pdfFailureEmail } from "../utils/emailTemplates.js";
 
- connectCloudinary();
+connectCloudinary();
 
-const uploadThumbnail = async (buffer,noteId) => {
+const uploadThumbnail = async (buffer, noteId) => {
     return new Promise((resolve, reject) => {
 
         const uploadStream = cloudinary.uploader.upload_stream(
-            { 
+            {
                 folder: "notes-thumbnails",
                 public_id: noteId,//id with which the image will be saved in cloudinary
                 overwrite: true,//this way the previous image will be overwritten and hence memory will be saved
@@ -44,11 +46,11 @@ export const pdfWorker = new Worker(
         }
 
         await prisma.note.update({
-            where:{
-                id : noteId,
+            where: {
+                id: noteId,
             },
-            data:{
-                processingStatus:"PROCESSING",
+            data: {
+                processingStatus: "PROCESSING",
             }
         })
 
@@ -90,12 +92,12 @@ export const pdfWorker = new Worker(
                 //This buffer is located at result.pages[0].data
             );
 
-            const thumbnailUpload = await uploadThumbnail(thumbnailBuffer,noteId);
+            const thumbnailUpload = await uploadThumbnail(thumbnailBuffer, noteId);
 
             const thumbnailUrl = thumbnailUpload.secure_url;
             const thumbnailId = thumbnailUpload.public_id;
 
-            await prisma.note.update({
+            const note = await prisma.note.update({
                 where: {
                     id: noteId,
                 },
@@ -105,7 +107,26 @@ export const pdfWorker = new Worker(
                     thumbnailId,
                     processingStatus: "COMPLETED",
                 },
+                include: {
+                    author: {
+                        select: {
+                            email: true
+                        }
+                    }
+                },
             });
+
+            try {
+                await sendEmail({
+                    to: note.author.email,
+                    subject: "Your Neuron note is ready for admin approval",
+                    html: pdfSuccessEmail(note.title),
+                });
+
+                console.log("PDF success email sent:", noteId);
+            } catch (error) {
+                console.error("Failed to send PDF success email:", error);
+            }
 
             console.log("Note processing completed:", noteId);
 
@@ -134,12 +155,19 @@ pdfWorker.on("failed", async (job, err) => {
     console.log(`Job ${job.id} failed:`, err.message);
 
     if (job.attemptsMade >= job.opts.attempts) {
-        const updatedNote=await prisma.note.update({
+        const updatedNote = await prisma.note.update({
             where: {
                 id: job.data.noteId,
             },
             data: {
                 processingStatus: "FAILED",
+            },
+            include: {
+                author: {
+                    select: {
+                        email: true
+                    }
+                }
             },
         });
 
@@ -149,6 +177,18 @@ pdfWorker.on("failed", async (job, err) => {
 
         if (error) {
             console.error("Failed to delete corrupted PDF:", error);
+        }
+
+        try {
+            await sendEmail({
+                to: updatedNote.author.email,
+                subject: "PDF processing failed - Neuron",
+                html: pdfFailureEmail(updatedNote.title),
+            });
+
+            console.log("PDF failure email sent:", job.data.noteId);
+        } catch (error) {
+            console.error("Failed to send PDF failure email:", error);
         }
 
         console.log("PDF processing permanently failed:", job.data.noteId);

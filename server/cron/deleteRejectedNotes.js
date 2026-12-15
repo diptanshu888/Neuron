@@ -8,7 +8,7 @@ export const startRejectedNotesCleanup = () => {
 
     console.log("Rejected Notes Cleanup Cron Started");
 
-    const task=cron.schedule(
+    const task = cron.schedule(
         "0 0 * * *",
         async () => {
 
@@ -22,10 +22,20 @@ export const startRejectedNotesCleanup = () => {
 
                 const notes = await prisma.note.findMany({
                     where: {
-                        status: "REJECTED",
-                        rejectedAt: {
-                            lte: sevenDaysAgo,
-                        },
+                        OR: [
+                            {
+                                status: "REJECTED",
+                                rejectedAt: {
+                                    lte: sevenDaysAgo,
+                                },
+                            },
+                            {
+                                processingStatus: "FAILED",
+                                updatedAt: {
+                                    lte: sevenDaysAgo,
+                                },
+                            },
+                        ],
                     },
                 });
 
@@ -83,7 +93,7 @@ export const startRejectedNotesCleanup = () => {
             }
             catch (err) {
 
-                console.log("Rejected Notes Cleanup Cron Failed",err);
+                console.log("Rejected Notes Cleanup Cron Failed", err);
 
             }
 

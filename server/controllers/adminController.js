@@ -1,11 +1,14 @@
 import { TError } from "../ErrorClass/TError.js";
 import { prisma } from "../lib/prisma.js";
 import { supabase } from "../config/supabase.js";
+import { sendEmail } from "../utils/sendEmail.js";
+import { noteApprovedEmail, noteRejectedEmail } from "../utils/emailTemplates.js";
 
 export const getPendingNotes = async (req, res) => {
     const pendingNotes = await prisma.note.findMany({
         where: {
             status: "PENDING",
+            processingStatus: "COMPLETED",
         },
         include: {
             author: {
@@ -50,7 +53,26 @@ export const approveNote = async (req, res) => {
         data: {
             status: "APPROVED",
         },
+        include: {
+            author: {
+                select: {
+                    email: true
+                }
+            }
+        }
     })
+
+    try {
+        await sendEmail({
+            to: approve.author.email,
+            subject: "Your note has been approved - Neuron",
+            html: noteApprovedEmail(approve.title),
+        });
+
+        console.log("Note approval email sent:", noteId);
+    } catch (error) {
+        console.error("Failed to send approval email:", error);
+    }
 
     res.status(200).json({ success: true, approve })
 }
@@ -80,7 +102,26 @@ export const rejectNote = async (req, res) => {
             reason,
             rejectedAt: new Date(),
         },
-    })
+        include: {
+            author: {
+                select: {
+                    email: true
+                }
+            }
+        }
+    });
+
+    try {
+        await sendEmail({
+            to: reject.author.email,
+            subject: "Your note has been rejected - Neuron",
+            html: noteRejectedEmail(reject.title, reject.reason),
+        });
+
+        console.log("Note rejection email sent:", noteId);
+    } catch (error) {
+        console.error("Failed to send rejection email:", error);
+    }
 
     res.status(200).json({ success: true, reject });
 }
